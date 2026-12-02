@@ -933,3 +933,67 @@
   }
 
   function logoutApp() {
+    localStorage.removeItem('moblo_user');
+    document.getElementById('main-app').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    switchTab('beranda');
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active-page'));
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+    document.getElementById('page-' + tabName).classList.add('active-page');
+    document.getElementById('nav-' + tabName).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function setPillActive(btn) {
+    const parent = btn.parentElement;
+    parent.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function switchKoleksiTab(type) {
+    document.getElementById('tab-unduhan').classList.remove('active');
+    document.getElementById('tab-favorit').classList.remove('active');
+    document.getElementById('tab-' + type).classList.add('active');
+
+    document.getElementById('koleksi-unduhan').style.display = type === 'unduhan' ? 'flex' : 'none';
+    document.getElementById('koleksi-favorit').style.display = type === 'favorit' ? 'flex' : 'none';
+  }
+
+  function toggleFav(btn) {
+    btn.classList.toggle('loved');
+    const svg = btn.querySelector('svg');
+    if (btn.classList.contains('loved')) {
+      svg.setAttribute('fill', 'currentColor');
+      showToast('Disimpan ke Koleksi Favorit');
+    } else {
+      svg.setAttribute('fill', 'none');
+      showToast('Dihapus dari Favorit');
+    }
+  }
+
+  function filterHomeCards(keyword) {
+    const query = keyword.toLowerCase();
+    document.querySelectorAll('#home-cards-list .work-card').forEach(card => {
+      const title = card.getAttribute('data-title');
+      card.style.display = title.includes(query) ? 'block' : 'none';
+    });
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+    }, 2400);
+  }
+</script>
+</body>
+</html>
+
