@@ -108,3 +108,282 @@
       </div>
       <div class="search-wrap">
         <div class="soft-inset search-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" placeholder="Cari karya 3D (.OBJ) atau PDF..." oninput="filterHomeCards(this.value)">
+        </div>
+      </div>
+      <div class="filter-scroll">
+        <button class="filter-pill active" onclick="setPillActive(this)">SEMUANYA</button>
+        <button class="filter-pill" onclick="setPillActive(this)">FILE 3D (.OBJ)</button>
+        <button class="filter-pill" onclick="setPillActive(this)">DOKUMEN (.PDF)</button>
+      </div>
+      <div class="cards-list" id="home-cards-list"></div>
+    </div>
+
+    <div id="page-jelajah" class="page-section">
+      <div class="top-header"><div><h2>Jelajah Karya</h2><p>Temukan inspirasi desain 3D & konstruksi</p></div></div>
+      <div class="filter-scroll">
+        <button class="filter-pill active" onclick="setPillActive(this)">SEMUA KATEGORI</button>
+        <button class="filter-pill" onclick="setPillActive(this)">FURNITUR</button>
+        <button class="filter-pill" onclick="setPillActive(this)">ARSITEKTUR KAYU</button>
+        <button class="filter-pill" onclick="setPillActive(this)">DEKORASI</button>
+      </div>
+      <div class="cards-list" id="jelajah-cards-list"></div>
+    </div>
+
+    <div id="page-upload" class="page-section">
+      <div class="top-header"><div><h2>Upload Karya 3D</h2><p>Bagikan file .OBJ dan gambar kerja .PDF</p></div></div>
+      <div class="soft-card upload-box">
+        <div class="dropzone" onclick="document.getElementById('file-obj').click()">
+          <p id="label-obj">Ketuk untuk pilih file 3D (.OBJ)</p>
+          <span>Format .OBJ</span>
+          <input type="file" id="file-obj" style="display:none" onchange="updateFileName('file-obj','label-obj')">
+        </div>
+        <div class="dropzone" onclick="document.getElementById('file-pdf').click()">
+          <p id="label-pdf">Ketuk untuk pilih Gambar Kerja (.PDF)</p>
+          <span>Format .PDF • Maks 50 MB</span>
+          <input type="file" id="file-pdf" style="display:none" onchange="updateFileName('file-pdf','label-pdf')">
+        </div>
+        <label class="form-label">Judul Karya 3D</label>
+        <input type="text" id="up-judul" class="soft-inset input-field" placeholder="Contoh: Lemari Pakaian 2 Pintu">
+        <label class="form-label">Kategori</label>
+        <input type="text" id="up-kategori" class="soft-inset input-field" value="Furnitur">
+        <button id="btn-submit-karya" class="soft-btn-blue btn-pill btn-full" onclick="uploadKaryaToSupabase()">Publikasikan Karya</button>
+      </div>
+    </div>
+
+    <div id="page-koleksi" class="page-section">
+      <div class="top-header"><div><h2>Koleksi Saya</h2><p>Riwayat file unduhan & karya favorit</p></div></div>
+      <div class="filter-scroll">
+        <button id="tab-unduhan" class="filter-pill active" onclick="switchKoleksiTab('unduhan')">RIWAYAT UNDUHAN</button>
+        <button id="tab-favorit" class="filter-pill" onclick="switchKoleksiTab('favorit')">KARYA FAVORIT</button>
+      </div>
+      <div id="koleksi-unduhan" class="cards-list"></div>
+      <div id="koleksi-favorit" class="cards-list" style="display:none"></div>
+    </div>
+
+    <div id="page-profil" class="page-section">
+      <div class="top-header"><div><h2>Profil Kreator</h2><p>Pengaturan akun Komunitas Moblo</p></div></div>
+      <div class="soft-card profile-card">
+        <div class="avatar-circle" id="profile-initial">D</div>
+        <h3 id="profile-name" style="font-size:19px;color:#0f172a">Developer Moblo</h3>
+        <p style="font-size:13px;color:var(--sub);margin-top:4px">Anggota Komunitas Moblo Indonesia</p>
+        <div class="stats-row">
+          <div class="stat-item"><strong id="stat-karya">0</strong><span>Karya 3D</span></div>
+          <div class="stat-item"><strong id="stat-unduh">0</strong><span>Unduhan</span></div>
+          <div class="stat-item"><strong id="stat-fav">0</strong><span>Favorit</span></div>
+        </div>
+        <button class="soft-btn btn-pill btn-full" style="color:#dc2626" onclick="logoutApp()">Keluar / Lihat Halaman Login</button>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" id="nav-beranda" onclick="switchTab('beranda')">
+        <div class="nav-icon-wrap"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+        <span>Beranda</span>
+      </button>
+      <button class="nav-item" id="nav-jelajah" onclick="switchTab('jelajah')">
+        <div class="nav-icon-wrap"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></div>
+        <span>Jelajah</span>
+      </button>
+      <button class="nav-item" id="nav-upload" onclick="switchTab('upload')">
+        <div class="nav-icon-wrap"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div>
+        <span>Upload</span>
+      </button>
+      <button class="nav-item" id="nav-koleksi" onclick="switchTab('koleksi')">
+        <div class="nav-icon-wrap"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
+        <span>Koleksi</span>
+      </button>
+      <button class="nav-item" id="nav-profil" onclick="switchTab('profil')">
+        <div class="nav-icon-wrap"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <span>Profil</span>
+      </button>
+    </nav>
+  </section>
+</div>
+
+<script src="https://jsdelivr.net"></script>
+<script>
+  const DEV_AUTO_LOGIN = true;
+  const SUPABASE_URL = 'https://supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_LtIu86f7dCNQrm4nNFY6LQ_ha7I2wGo';
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let currentUser = 'Developer Moblo';
+  let allKarya = [];
+  let savedDownloads = JSON.parse(localStorage.getItem('moblo_downloads') || '[]');
+  let savedFavs = JSON.parse(localStorage.getItem('moblo_favs') || '[]');
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const savedUser = localStorage.getItem('moblo_user');
+    if (savedUser) applyUserUI(savedUser, false);
+    else if (DEV_AUTO_LOGIN) applyUserUI('Developer Moblo', false);
+    loadKaryaFromSupabase();
+  });
+
+  function enterApp(role) {
+    const name = document.getElementById('login-user').value.trim() || role;
+    localStorage.setItem('moblo_user', name);
+    applyUserUI(name, true);
+  }
+
+  function applyUserUI(name, greet) {
+    currentUser = name;
+    document.getElementById('welcome-user').textContent = 'Halo, ' + name + '!';
+    document.getElementById('profile-name').textContent = name;
+    document.getElementById('profile-initial').textContent = name.charAt(0).toUpperCase();
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('main-app').style.display = 'block';
+    if (greet) showToast('Selamat datang, ' + name);
+    renderKoleksi();
+  }
+
+  function logoutApp() {
+    localStorage.removeItem('moblo_user');
+    document.getElementById('main-app').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    switchTab('beranda');
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.page-section').forEach(e => e.classList.remove('active-page'));
+    document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+    document.getElementById('page-' + tab).classList.add('active-page');
+    document.getElementById('nav-' + tab).classList.add('active');
+    if (tab === 'koleksi' || tab === 'profil') renderKoleksi();
+    window.scrollTo(0, 0);
+  }
+
+  function updateFileName(id, lbl) {
+    const f = document.getElementById(id).files[0];
+    if (f) document.getElementById(lbl).textContent = 'Terpilih: ' + f.name;
+  }
+
+  async function uploadKaryaToSupabase() {
+    const judul = document.getElementById('up-judul').value.trim();
+    const kategori = document.getElementById('up-kategori').value.trim() || 'Furnitur';
+    const fObj = document.getElementById('file-obj').files[0];
+    const fPdf = document.getElementById('file-pdf').files[0];
+    if (!judul) return showToast('Isi judul karya dulu!');
+    if (!fObj && !fPdf) return showToast('Pilih file .OBJ atau .PDF!');
+
+    const btn = document.getElementById('btn-submit-karya');
+    btn.textContent = 'Mengunggah...';
+    btn.disabled = true;
+
+    try {
+      let objUrl = null, pdfUrl = null, t = Date.now();
+      if (fObj) {
+        const p = `${t}_${fObj.name.replace(/\s+/g, '_')}`;
+        const { error } = await db.storage.from('moblo-files').upload(p, fObj);
+        if (error) throw error;
+        objUrl = db.storage.from('moblo-files').getPublicUrl(p).data.publicUrl;
+      }
+      if (fPdf) {
+        const p = `${t}_${fPdf.name.replace(/\s+/g, '_')}`;
+        const { error } = await db.storage.from('moblo-files').upload(p, fPdf);
+        if (error) throw error;
+        pdfUrl = db.storage.from('moblo-files').getPublicUrl(p).data.publicUrl;
+      }
+      const { error: dbErr } = await db.from('karya_moblo').insert([{ judul, kategori, kreator: currentUser, obj_url: objUrl, pdf_url: pdfUrl }]);
+      if (dbErr) throw dbErr;
+
+      document.getElementById('up-judul').value = '';
+      document.getElementById('file-obj').value = '';
+      document.getElementById('file-pdf').value = '';
+      document.getElementById('label-obj').textContent = 'Ketuk untuk pilih file 3D (.OBJ)';
+      document.getElementById('label-pdf').textContent = 'Ketuk untuk pilih Gambar Kerja (.PDF)';
+      showToast('Berhasil dipublikasikan!');
+      await loadKaryaFromSupabase();
+      switchTab('beranda');
+    } catch (e) {
+      showToast('Gagal: ' + e.message);
+    } finally {
+      btn.textContent = 'Publikasikan Karya';
+      btn.disabled = false;
+    }
+  }
+
+  async function loadKaryaFromSupabase() {
+    const { data, error } = await db.from('karya_moblo').select('*').order('created_at', { ascending: false });
+    if (!error && data) {
+      allKarya = data;
+      renderAllCards(allKarya);
+      document.getElementById('stat-karya').textContent = allKarya.length;
+    }
+  }
+
+  function createCardHTML(item) {
+    const isFav = savedFavs.some(f => f.id === item.id);
+    const tgl = new Date(item.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const aObj = item.obj_url ? `downloadRealFile(${item.id},'OBJ')` : `showToast('File .OBJ kosong')`;
+    const aPdf = item.pdf_url ? `downloadRealFile(${item.id},'PDF')` : `showToast('File .PDF kosong')`;
+    return `<div class="work-card"><div class="work-top"><div class="work-thumb"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div><div class="work-info"><div class="work-title-row"><h3>${item.judul}</h3><button class="fav-toggle ${isFav ? 'loved' : ''}" onclick="toggleFavItem(${item.id})"><svg width="16" height="16" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button></div><p class="work-meta">Kreator: ${item.kreator}<br>${item.kategori} • ${tgl}</p></div></div><div class="work-actions"><button class="btn-obj" onclick="${aObj}">Unduh OBJ</button><button class="btn-pdf" onclick="${aPdf}">Unduh PDF</button></div></div>`;
+  }
+
+  function renderAllCards(list) {
+    const html = list.length ? list.map(createCardHTML).join('') : '<p style="text-align:center;color:#64748b;padding:30px 0">Belum ada karya. Yuk upload karya pertama di menu Upload!</p>';
+    document.getElementById('home-cards-list').innerHTML = html;
+    document.getElementById('jelajah-cards-list').innerHTML = html;
+  }
+
+  function downloadRealFile(id, type) {
+    const item = allKarya.find(k => k.id === id);
+    if (!item) return;
+    const url = type === 'OBJ' ? item.obj_url : item.pdf_url;
+    if (!url) return;
+    if (!savedDownloads.some(d => d.id === item.id)) {
+      savedDownloads.unshift(item);
+      localStorage.setItem('moblo_downloads', JSON.stringify(savedDownloads));
+    }
+    showToast('Mengunduh ' + type + '...');
+    window.open(url, '_blank');
+  }
+
+  function toggleFavItem(id) {
+    const item = allKarya.find(k => k.id === id);
+    if (!item) return;
+    const idx = savedFavs.findIndex(f => f.id === id);
+    if (idx > -1) { savedFavs.splice(idx, 1); showToast('Dihapus dari Favorit'); }
+    else { savedFavs.unshift(item); showToast('Disimpan ke Favorit'); }
+    localStorage.setItem('moblo_favs', JSON.stringify(savedFavs));
+    renderAllCards(allKarya);
+    renderKoleksi();
+  }
+
+  function renderKoleksi() {
+    document.getElementById('stat-unduh').textContent = savedDownloads.length;
+    document.getElementById('stat-fav').textContent = savedFavs.length;
+    document.getElementById('koleksi-unduhan').innerHTML = savedDownloads.length ? savedDownloads.map(createCardHTML).join('') : '<p style="text-align:center;color:#64748b;padding:30px 0">Belum ada riwayat unduhan.</p>';
+    document.getElementById('koleksi-favorit').innerHTML = savedFavs.length ? savedFavs.map(createCardHTML).join('') : '<p style="text-align:center;color:#64748b;padding:30px 0">Belum ada karya favorit.</p>';
+  }
+
+  function setPillActive(btn) {
+    btn.parentElement.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function switchKoleksiTab(type) {
+    document.getElementById('tab-unduhan').classList.remove('active');
+    document.getElementById('tab-favorit').classList.remove('active');
+    document.getElementById('tab-' + type).classList.add('active');
+    document.getElementById('koleksi-unduhan').style.display = type === 'unduhan' ? 'flex' : 'none';
+    document.getElementById('koleksi-favorit').style.display = type === 'favorit' ? 'flex' : 'none';
+  }
+
+  function filterHomeCards(q) {
+    q = q.toLowerCase();
+    renderAllCards(allKarya.filter(k => k.judul.toLowerCase().includes(q) || k.kreator.toLowerCase().includes(q)));
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+</script>
+</body>
+</html>
