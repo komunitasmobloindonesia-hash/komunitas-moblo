@@ -244,3 +244,332 @@
 </div>
 
 <script>
+
+  // === KONFIGURASI UTAMA & SAKLAR DEVELOPER ===
+const DEV_AUTO_LOGIN = true; // Ubah ke false saat rilis publik
+const SUPABASE_URL = 'https://supabase.co';
+const SUPABASE_KEY = 'sb_publishable_LtIu86f7dCNQrm4nNFY6LQ_ha7I2wGo';
+
+const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+let currentUser = null;
+let allWorks = [];
+let userDownloads = JSON.parse(localStorage.getItem('moblo_downloads') || '[]');
+let userFavorites = JSON.parse(localStorage.getItem('moblo_favorites') || '[]');
+
+// === INISIALISASI HALAMAN ===
+window.addEventListener('DOMContentLoaded', async () => {
+  if (DEV_AUTO_LOGIN) {
+    currentUser = {
+      id: 'dev-user-01',
+      email: 'developer@moblo.id',
+      user_metadata: { full_name: 'Developer Moblo' }
+    };
+    showApp();
+  } else if (supabaseClient) {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (session) {
+      currentUser = session.user;
+      showApp();
+    } else {
+      showAuth();
+    }
+  } else {
+    showAuth();
+  }
+});
+
+// === NAVIGASI GERBANG MASUK & HALAMAN UTAMA ===
+function showAuth() {
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('main-app').style.display = 'none';
+}
+
+function showApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  updateProfileUI();
+  loadWorks();
+}
+
+function switchTab(tabId, navEl) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const target = document.getElementById(tabId);
+  if (target) target.classList.add('active');
+  if (navEl) navEl.classList.add('active');
+}
+
+// === SISTEM LOGIN & AUTENTIKASI ===
+function loginAsGuest() {
+  currentUser = { id: 'guest', email: 'tamu@moblo.id', user_metadata: { full_name: 'Pengunjung Tamu' } };
+  showApp();
+}
+
+async function loginWithGoogle() {
+  if (!supabaseClient) return alert('Koneksi Supabase belum siap.');
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin + window.location.pathname }
+  });
+  if (error) alert('Gagal login Google: ' + error.message);
+}
+
+async function logoutUser() {
+  if (supabaseClient) await supabaseClient.auth.signOut();
+  currentUser = null;
+  showAuth();
+}
+
+function updateProfileUI() {
+  if (!currentUser) return;
+  const name = currentUser.user_metadata?.full_name || currentUser.email.split('@')[0];
+  const nameEl = document.getElementById('profile-name');
+  const avatarEl = document.getElementById('profile-avatar');
+  if (nameEl) nameEl.innerText = name;
+  if (avatarEl) avatarEl.innerText = name.charAt(0).toUpperCase();
+}
+
+// === LOAD DATA KARYA & RENDER KARTU ===
+async function loadWorks() {
+  if (!supabaseClient) return;
+  const { data, error } = await supabaseClient
+    .from('karya_moblo')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (!error && data) {
+    allWorks = data;
+    renderWorks('beranda-list', allWorks);
+    renderWorks('jelajah-list', allWorks);
+    updateCollectionUI();
+  }
+}
+
+function renderWorks(containerId, list) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  if (!list || list.length === 0) {
+    container.innerHTML = '<p style="text-align:center;color:#64748b;padding:20px;">Belum ada karya 3D.</p>';
+    return;
+  }
+  container.innerHTML = list.map(item => `
+    <div class="work-card">
+      <div class="work-header">
+        <h4>${item.judul || 'Karya Tanpa Judul'}</h4>
+        <span class="badge">${item.kategori || 'Umum'}</span>
+      </div>
+      <p class="work-author">Oleh: ${item.pembuat || 'Kreator Moblo'}</p>
+      <div class="work-actions">
+        ${item.obj_url ? `<button class="btn-3d" onclick="open3DViewer('${item.obj_url}', '${item.judul}', '${item.pembuat || 'Kreator'}')">👁️ Lihat 3D</button>` : ''}
+        ${item.obj_url ? `<button class="btn-dl" onclick="downloadFile('${item.id}', '${item.obj_url}', '${item.judul}.obj')">⬇️ Unduh OBJ</button>` : ''}
+        ${item.pdf_url ? `<button class="btn-pdf" onclick="downloadFile('${item.id}', '${item.pdf_url}', '${item.judul}.pdf')">📄 Unduh PDF</button>` : ''}
+        <button class="btn-fav" onclick="toggleFavorite('${item.id}')">${userFavorites.includes(item.id) ? '❤️' : '🤍'}</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// === KOLEKSI (UNDUHAN & FAVORIT) ===
+function downloadFile(id, url, filename) {
+  if (!userDownloads.includes(id)) {
+    userDownloads.push(id);
+    localStorage.setItem('moblo_downloads', JSON.stringify(userDownloads));
+    updateCollectionUI();
+  }
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.target = '_blank';
+  a.click();
+}
+
+function toggleFavorite(id) {
+  const idx = userFavorites.indexOf(id);
+  if (idx > -1) userFavorites.splice(idx, 1);
+  else userFavorites.push(id);
+  localStorage.setItem('moblo_favorites', JSON.stringify(userFavorites));
+  renderWorks('beranda-list', allWorks);
+  renderWorks('jelajah-list', allWorks);
+  updateCollectionUI();
+}
+
+function updateCollectionUI() {
+  const dlList = allWorks.filter(w => userDownloads.includes(w.id));
+  const favList = allWorks.filter(w => userFavorites.includes(w.id));
+  renderWorks('koleksi-unduhan', dlList);
+  renderWorks('koleksi-favorit', favList);
+  const statDl = document.getElementById('stat-downloads');
+  const statFav = document.getElementById('stat-favorites');
+  if (statDl) statDl.innerText = dlList.length;
+  if (statFav) statFav.innerText = favList.length;
+}
+
+// === UPLOAD FILE .OBJ & .PDF KE SUPABASE ===
+async function handleUploadWork(e) {
+  if (e) e.preventDefault();
+  if (!supabaseClient) return alert('Supabase belum terhubung.');
+  const title = document.getElementById('upload-title')?.value.trim();
+  const category = document.getElementById('upload-category')?.value || 'Furnitur';
+  const objFile = document.getElementById('file-obj')?.files[0];
+  const pdfFile = document.getElementById('file-pdf')?.files[0];
+
+  if (!title || (!objFile && !pdfFile)) return alert('Isi judul dan pilih minimal 1 file (.OBJ atau .PDF).');
+
+  try {
+    let objUrl = '', pdfUrl = '';
+    const ts = Date.now();
+    if (objFile) {
+      const path = `obj/${ts}_${objFile.name}`;
+      const { error } = await supabaseClient.storage.from('moblo-files').upload(path, objFile);
+      if (error) throw error;
+      objUrl = supabaseClient.storage.from('moblo-files').getPublicUrl(path).data.publicUrl;
+    }
+    if (pdfFile) {
+      const path = `pdf/${ts}_${pdfFile.name}`;
+      const { error } = await supabaseClient.storage.from('moblo-files').upload(path, pdfFile);
+      if (error) throw error;
+      pdfUrl = supabaseClient.storage.from('moblo-files').getPublicUrl(path).data.publicUrl;
+    }
+    const creator = currentUser?.user_metadata?.full_name || 'Kreator Moblo';
+    const { error: dbErr } = await supabaseClient.from('karya_moblo').insert([{
+      judul: title, kategori: category, pembuat: creator, obj_url: objUrl, pdf_url: pdfUrl
+    }]);
+    if (dbErr) throw dbErr;
+
+    alert('Karya berhasil dipublikasikan!');
+    loadWorks();
+  } catch (err) {
+    alert('Gagal upload: ' + err.message);
+  }
+}
+
+// === 3D VIEWER CAD (GRID + GIZMO + BONGKAR PART UNDO/REDO) ===
+let scene, camera, renderer, controls, loadedModel;
+let gizmoScene, gizmoCamera, gizmoRenderer;
+let undoStack = [], redoStack = [], animFrameId;
+
+function open3DViewer(objUrl, title, creator) {
+  const modal = document.getElementById('viewer-modal');
+  if (!modal) return;
+  modal.style.display = 'flex';
+  document.getElementById('viewer-title').innerText = title || 'Karya 3D';
+  document.getElementById('viewer-meta').innerText = `${creator} • Ketuk bagian komponen untuk membuka`;
+  undoStack = []; redoStack = [];
+  updateUndoRedoBtns();
+  initThreeJS(objUrl);
+}
+
+function close3DViewer() {
+  document.getElementById('viewer-modal').style.display = 'none';
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+  if (renderer) renderer.dispose();
+  if (gizmoRenderer) gizmoRenderer.dispose();
+}
+
+function toggleViewerFullscreen() {
+  const box = document.getElementById('viewer-box');
+  if (!document.fullscreenElement) box.requestFullscreen().catch(() => {});
+  else document.exitFullscreen();
+}
+
+function initThreeJS(objUrl) {
+  const container = document.getElementById('three-container');
+  const gizmoWrap = document.getElementById('gizmo-wrap');
+  container.innerHTML = ''; gizmoWrap.innerHTML = '';
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0f172a);
+  camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+  camera.position.set(4, 3, 5);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  container.appendChild(renderer.domElement);
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  dirLight.position.set(5, 10, 7);
+  scene.add(dirLight);
+  scene.add(new THREE.GridHelper(10, 20, 0x38bdf8, 0x1e293b));
+
+  // Setup Gizmo Sumbu XYZ
+  gizmoScene = new THREE.Scene();
+  gizmoCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 10);
+  gizmoRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+  gizmoRenderer.setSize(64, 64);
+  gizmoWrap.appendChild(gizmoRenderer.domElement);
+  gizmoScene.add(new THREE.AxesHelper(2));
+
+  // Load File .OBJ
+  if (window.THREE && THREE.OBJLoader) {
+    new THREE.OBJLoader().load(objUrl, (obj) => {
+      loadedModel = obj;
+      const box = new THREE.Box3().setFromObject(obj);
+      const center = box.getCenter(new THREE.Vector3());
+      obj.position.sub(center);
+      obj.position.y += (box.max.y - box.min.y) / 2;
+      scene.add(obj);
+    });
+  }
+
+  // Klik Bongkar Komponen (Raycaster)
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    if (!loadedModel) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects(loadedModel.children, true);
+    if (hits.length > 0) {
+      const part = hits[0].object;
+      const offset = part.position.clone().normalize().multiplyScalar(0.8);
+      if (offset.length() === 0) offset.set(0, 0.8, 0);
+      part.position.add(offset);
+      undoStack.push({ part, offset });
+      redoStack = [];
+      updateUndoRedoBtns();
+    }
+  });
+
+  function animate() {
+    animFrameId = requestAnimationFrame(animate);
+    controls.update();
+    gizmoCamera.position.copy(camera.position).sub(controls.target).normalize().multiplyScalar(5);
+    gizmoCamera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+    gizmoRenderer.render(gizmoScene, gizmoCamera);
+  }
+  animate();
+}
+
+function undoExplode() {
+  if (undoStack.length === 0) return;
+  const action = undoStack.pop();
+  action.part.position.sub(action.offset);
+  redoStack.push(action);
+  updateUndoRedoBtns();
+}
+
+function redoExplode() {
+  if (redoStack.length === 0) return;
+  const action = redoStack.pop();
+  action.part.position.add(action.offset);
+  undoStack.push(action);
+  updateUndoRedoBtns();
+}
+
+function updateUndoRedoBtns() {
+  const u = document.getElementById('btn-undo');
+  const r = document.getElementById('btn-redo');
+  if (u) u.disabled = undoStack.length === 0;
+  if (r) r.disabled = redoStack.length === 0;
+}
+</script>
+</body>
+</html>
